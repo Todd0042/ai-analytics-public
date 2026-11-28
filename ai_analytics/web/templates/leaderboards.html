@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="display-header">
+  <div>
+    <h1 class="display-h1">LEADERBOARDS</h1>
+    <div class="hazard-rule"></div>
+  </div>
+  <p class="display-sub">
+    Overall rank uses 1PL Rasch IRT difficulty-adjusted scoring with 95% confidence bounds. Hatched mini-bars indicate sparse category coverage (&lt;2 evals).
+  </p>
+</div>
+
+<div class="mode-switch">
+  <a href="/leaderboards?category={{ filters.category }}&developer={{ filters.developer }}&sort=score"
+     class="mode-pane {% if filters.sort != 'efficiency' %}active{% endif %}">
+    <div class="mode-pane-title">BENCHMARKS</div>
+    <div class="mode-pane-sub">lab tests · 1PL Rasch capability index</div>
+  </a>
+  <a href="/leaderboards?category={{ filters.category }}&developer={{ filters.developer }}&sort=efficiency"
+     class="mode-pane {% if filters.sort == 'efficiency' %}active{% endif %}">
+    <div class="mode-pane-title">PARETO VALUE</div>
+    <div class="mode-pane-sub">capability-per-dollar efficiency frontier</div>
+  </a>
+</div>
+
+<div class="tabs">
+  {% for cat in categories %}
+  <a href="/leaderboards?category={{ cat }}&developer={{ filters.developer }}{% if filters.open %}&open=true{% endif %}{% if filters.reasoning %}&reasoning=true{% endif %}{% if filters.free %}&free=true{% endif %}{% if filters.thin %}&thin=true{% endif %}&sort={{ filters.sort }}"
+     class="tab {% if filters.category == cat %}active{% endif %}">
+    {{ category_labels[cat] }}
+  </a>
+  {% endfor %}
+</div>
+
+<form method="get" action="/leaderboards" class="filter-bar">
+  <input type="hidden" name="category" value="{{ filters.category }}">
+  <input type="text" name="q" value="{{ filters.q }}" placeholder="Search models..." style="min-width:200px;">
+  <select name="developer">
+    <option value="all" {% if filters.developer == "all" %}selected{% endif %}>All developers</option>
+    {% for d in developers %}
+    <option value="{{ d }}" {% if filters.developer == d %}selected{% endif %}>{{ d|dev_label }}</option>
+    {% endfor %}
+  </select>
+  <select name="sort">
+    <option value="score" {% if filters.sort == "score" %}selected{% endif %}>Sort: Rasch Score</option>
+    <option value="efficiency" {% if filters.sort == "efficiency" %}selected{% endif %}>Sort: Value Ratio</option>
+    <option value="price_asc" {% if filters.sort == "price_asc" %}selected{% endif %}>Sort: Lowest Price</option>
+    <option value="context" {% if filters.sort == "context" %}selected{% endif %}>Sort: Largest Context</option>
+    <option value="newest" {% if filters.sort == "newest" %}selected{% endif %}>Sort: Newest</option>
+  </select>
+  <label style="font-size:0.82rem;display:flex;align-items:center;gap:5px;"><input type="checkbox" name="open" value="true" {% if filters.open %}checked{% endif %}> Open weights</label>
+  <label style="font-size:0.82rem;display:flex;align-items:center;gap:5px;"><input type="checkbox" name="reasoning" value="true" {% if filters.reasoning %}checked{% endif %}> Reasoning</label>
+  <label style="font-size:0.82rem;display:flex;align-items:center;gap:5px;"><input type="checkbox" name="free" value="true" {% if filters.free %}checked{% endif %}> Free route</label>
+  <label style="font-size:0.82rem;display:flex;align-items:center;gap:5px;"><input type="checkbox" name="thin" value="true" {% if filters.thin %}checked{% endif %}> Rank thin evidence</label>
+  <button type="submit" class="btn btn-acid">Apply</button>
+</form>
+
+<div class="card" style="padding:14px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:0.8rem;color:var(--text-muted);">
+    <span><b>{{ rows|length }}</b> measured on <b>{{ category_labels[filters.category] }}</b></span>
+    <span>Hatched bars = thin category sample (&lt;2 evals)</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Model</th>
+          <th>Rasch · 95% CI</th>
+          <th>Code</th>
+          <th>Reason</th>
+          <th>Math</th>
+          <th>Science</th>
+          <th>Vision</th>
+          <th>Blend $/1M</th>
+          <th>Flags</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in rows %}
+        <tr>
+          <td class="mono" style="font-weight:700;color:var(--text-muted);">{{ m.display_rank }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <img src="{{ m.character.avatar_sm_url }}" alt="{{ m.character.name }}" class="avatar-sm" style="border-color:{{ m.character.accent }}">
+              <div>
+                <a href="/models/{{ m.developer }}/{{ m.slug }}" style="font-weight:700;color:var(--text);">{{ m.name }}</a>
+                <div style="font-size:0.74rem;color:var(--text-muted);">
+                  {{ m.developer_label }}
+                  {% if m.is_pareto_frontier %} <span class="badge badge-acid" style="padding:1px 5px;font-size:0.65rem;">FRONTIER</span>{% endif %}
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="mono" style="white-space:nowrap;">
+            <strong style="color:var(--acid);font-size:0.95rem;">{{ "%.1f"|format(m.active_score) }}</strong>
+            {% if m.active_ci_low is not none %}
+            <span style="font-size:0.74rem;color:var(--text-muted);">{{ "%.0f"|format(m.active_ci_low) }}–{{ "%.0f"|format(m.active_ci_high) }}</span>
+            {% endif %}
+          </td>
+          {% for dom in ["coding", "reasoning", "math", "science", "vision"] %}
+          {% set dscore = m.domain_scores.get(dom) %}
+          <td>
+            {% if dscore %}
+            <div class="mini-stat">
+              <span>{{ "%.0f"|format(dscore.score) }}</span>
+              <span class="mini-track"><span class="mini-fill {% if dscore.is_thin %}hatched{% endif %}" style="width:{{ dscore.score }}%;"></span></span>
+            </div>
+            {% else %}
+            <span style="color:var(--text-dim);">—</span>
+            {% endif %}
+          </td>
+          {% endfor %}
+          <td class="mono" style="font-weight:700;">{{ m.blended_price_per_m|fmt_price }}</td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              {% if m.is_open_weights %}<span class="badge badge-cyan">OPEN</span>{% endif %}
+              {% if m.is_free or m.has_free_variant %}<span class="badge badge-green">FREE</span>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:26px;">No models matched these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="display-header">
+  <div>
+    <h1 class="display-h1">OPERATORS &amp; VRAM LAB</h1>
+    <div class="hazard-rule"></div>
+  </div>
+  <p class="display-sub">
+    {{ models|length }} ingested OpenRouter &amp; Epoch AI operators paired with Todd's quantization &amp; KV-cache local hardware calculator.
+  </p>
+</div>
+
+<div class="card" style="margin-bottom:18px;border-top:2.5px solid var(--cyan);">
+  <div class="card-title">
+    <span class="section-tag"><span class="sec-num">01</span><span>⚒ TODD'S LOCAL FORGE VRAM ESTIMATOR</span></span>
+    <span class="badge badge-acid">1.2x SAFETY + GQA KV-CACHE</span>
+  </div>
+  <div class="grid grid-4" style="align-items:end;">
+    <label style="display:grid;gap:5px;font-size:0.8rem;">
+      <span style="color:var(--text-muted);">Parameters (Billions)</span>
+      <input id="vram-params" type="number" step="0.5" min="0.5" max="1000" value="70">
+    </label>
+    <label style="display:grid;gap:5px;font-size:0.8rem;">
+      <span style="color:var(--text-muted);">Quantization</span>
+      <select id="vram-quant">
+        {% for qname in quants %}
+        <option value="{{ qname }}" {% if "Q4_K_M" in qname %}selected{% endif %}>{{ qname }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="display:grid;gap:5px;font-size:0.8rem;">
+      <span style="color:var(--text-muted);">Context Length</span>
+      <select id="vram-ctx">
+        <option value="8192">8,192 (8K)</option>
+        <option value="16384" selected>16,384 (16K)</option>
+        <option value="32768">32,768 (32K)</option>
+        <option value="65536">65,536 (64K)</option>
+        <option value="131072">131,072 (128K)</option>
+      </select>
+    </label>
+    <div style="padding:10px 14px;border-radius:12px;background:var(--bg-elevated);border:1px solid var(--border-strong);">
+      <div style="font-size:0.72rem;color:var(--text-muted);">REQUIRED VRAM</div>
+      <div id="vram-total" class="mono" style="font-size:1.25rem;font-weight:800;color:var(--acid);">{{ default_vram.total_gb }} GB</div>
+      <div id="vram-gpu" style="font-size:0.74rem;color:var(--emerald);">{{ default_vram.recommended_gpu }}</div>
+    </div>
+  </div>
+</div>
+
+<form method="get" action="/models" class="filter-bar">
+  <input type="text" name="q" value="{{ filters.q }}" placeholder="Filter operator name or slug..." style="min-width:220px;">
+  <select name="developer">
+    <option value="all" {% if filters.developer == "all" %}selected{% endif %}>All Developers</option>
+    {% for d in developers %}
+    <option value="{{ d }}" {% if filters.developer == d %}selected{% endif %}>{{ d|dev_label }}</option>
+    {% endfor %}
+  </select>
+  <label style="font-size:0.82rem;display:flex;align-items:center;gap:5px;"><input type="checkbox" name="open" value="true" {% if filters.open %}checked{% endif %}> Open weights</label>
+  <label style="font-size:0.82rem;display:flex;align-items:center;gap:5px;"><input type="checkbox" name="reasoning" value="true" {% if filters.reasoning %}checked{% endif %}> Reasoning</label>
+  <label style="font-size:0.82rem;display:flex;align-items:center;gap:5px;"><input type="checkbox" name="free" value="true" {% if filters.free %}checked{% endif %}> Free</label>
+  <button type="submit" class="btn btn-acid">Filter Operators</button>
+</form>
+
+<div class="grid grid-3">
+  {% for m in models %}
+  <div class="card" style="border-top:2px solid {{ m.character.accent }};display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="{{ m.character.avatar_sm_url }}" alt="{{ m.character.name }}" class="avatar-sm" style="border-color:{{ m.character.accent }}">
+      <div style="min-width:0;flex:1;">
+        <a href="/models/{{ m.developer }}/{{ m.slug }}" style="font-weight:800;font-size:0.95rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m.name }}</a>
+        <div style="font-size:0.74rem;color:var(--text-muted);">{{ m.developer_label }} · {{ m.character.name }}</div>
+      </div>
+      {% if m.overall_score %}
+      <span class="badge badge-acid mono">{{ "%.1f"|format(m.overall_score) }}</span>
+      {% endif %}
+    </div>
+    <div style="font-size:0.79rem;color:var(--text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em;">
+      {{ m.description or m.character.tagline }}
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:0.77rem;padding-top:8px;border-top:1px solid var(--border);" class="mono">
+      <span>In {{ m.input_price_per_m|fmt_price }} / Out {{ m.output_price_per_m|fmt_price }}</span>
+      <span>Ctx {{ m.context_length|fmt_ctx }}</span>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+        {% if m.is_open_weights %}<span class="badge badge-cyan">OPEN</span>{% endif %}
+        {% if m.is_free or m.has_free_variant %}<span class="badge badge-green">FREE</span>{% endif %}
+        {% if m.params_b %}<span class="badge">{{ m.params_b }}B</span>{% endif %}
+      </div>
+      <a href="/compare?models={{ m.slug }}" style="font-size:0.76rem;color:var(--acid);font-weight:700;">+ Compare</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const p = document.getElementById("vram-params");
+  const q = document.getElementById("vram-quant");
+  const c = document.getElementById("vram-ctx");
+  const tot = document.getElementById("vram-total");
+  const gpu = document.getElementById("vram-gpu");
+  function updateVram() {
+    const params = new URLSearchParams({ params_b: p.value || 70, quant: q.value, context_tokens: c.value });
+    fetch("/api/vram?" + params.toString()).then(r => r.json()).then(d => {
+      tot.textContent = `${d.total_gb} GB (Weights ${d.weights_gb}G + KV ${d.kv_cache_gb}G)`;
+      gpu.textContent = d.recommended_gpu;
+    });
+  }
+  [p, q, c].forEach(el => el.addEventListener("input", updateVram));
+});
+</script>
+{% endblock %}

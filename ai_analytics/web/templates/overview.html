@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="telemetry-ribbon">
+  <div class="stat-chips">
+    <div class="lv-chip">
+      <small>LV.</small>
+      <span>{% if snapshot.leader %}{{ "%.0f"|format(snapshot.leader.active_score) }}{% else %}0{% endif %}</span>
+    </div>
+    <div class="stat-chip"><span>MODELS</span><b>{{ snapshot.counts.models }}</b></div>
+    <div class="stat-chip"><span>BENCHMARKS</span><b>{{ snapshot.counts.benchmarks }}</b></div>
+    <div class="stat-chip"><span>NEW · 30D</span><b>{{ snapshot.counts.new_30d }}</b></div>
+    <div class="stat-chip"><span>MEDIAN $/1M</span><b>${{ snapshot.counts.median_price }}</b></div>
+  </div>
+  <div class="live-chips">
+    <span class="live-chip"><span class="pulse-dot"></span> OpenRouter live</span>
+    <span class="live-chip"><span class="pulse-dot"></span> Epoch AI live</span>
+    <span class="live-chip"><span class="pulse-dot"></span> Rasch 1PL live</span>
+    <span class="live-chip"><span class="pulse-dot"></span> Vault: {{ auth_user }}</span>
+  </div>
+</div>
+
+<div class="grid grid-hud" style="margin-bottom:20px;">
+  {% set hero = snapshot.leader %}
+  <div class="frontier-stage" style="{% if hero %}--hero-accent:{{ hero.character.accent }}{% endif %}">
+    <div class="frontier-watermark">FRONTIER</div>
+    <div class="frontier-rays"></div>
+    {% if hero %}
+    <img src="{{ hero.character.avatar_url }}" alt="{{ hero.character.name }}" class="frontier-portrait">
+    <div class="frontier-plate">
+      <div class="frontier-kicker">CURRENT FRONTIER · {{ hero.developer_label|upper }} · {{ hero.character.name|upper }}</div>
+      <h1 class="frontier-title">
+        <a href="/models/{{ hero.developer }}/{{ hero.slug }}">{{ hero.name }}</a>
+      </h1>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="rank-seal">S</span>
+        <span style="color:var(--gold);letter-spacing:2px;font-size:0.85rem;">★★★★★★</span>
+        <span class="mono" style="font-size:0.8rem;color:#cbd5e1;">
+          Rasch {{ "%.1f"|format(hero.active_score) }}{% if hero.release_date %} · since {{ hero.release_date }}{% endif %}
+        </span>
+      </div>
+    </div>
+    {% else %}
+    <div class="frontier-plate"><div class="frontier-title">RUN SYNC TELEMETRY</div></div>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;flex-direction:column;justify-content:center;">
+    <div class="menu-heading">MENU</div>
+    <div class="menu-grid">
+      <a href="/leaderboards" class="menu-tile" style="--tile-accent:#d4ff2a;">
+        <img src="/static/avatars/adriana.webp" alt="Adriana" class="menu-tile-art">
+        <div class="menu-tile-body">
+          <div class="menu-tile-icon">📊</div>
+          <div>
+            <div class="menu-tile-title">LEADERBOARDS</div>
+            <div class="menu-tile-sub">{% if snapshot.leader %}#1 {{ snapshot.leader.name }}{% else %}Live rankings{% endif %}</div>
+          </div>
+        </div>
+      </a>
+
+      <a href="/models" class="menu-tile" style="--tile-accent:#22d3ee;">
+        <img src="/static/avatars/sarah.webp" alt="Sarah" class="menu-tile-art">
+        <div class="menu-tile-body">
+          <div class="menu-tile-icon">✦</div>
+          <div>
+            <div class="menu-tile-title">OPERATORS</div>
+            <div class="menu-tile-sub">{{ snapshot.counts.models }} models · VRAM Lab</div>
+          </div>
+        </div>
+      </a>
+
+      <a href="/compare" class="menu-tile" style="--tile-accent:#ec4899;">
+        <img src="/static/avatars/clara.webp" alt="Clara" class="menu-tile-art">
+        <div class="menu-tile-body">
+          <div class="menu-tile-icon">⚖</div>
+          <div>
+            <div class="menu-tile-title">COMPARE</div>
+            <div class="menu-tile-sub">
+              {% if snapshot.leader and snapshot.runner_up %}{{ snapshot.leader.name[:12] }} vs {{ snapshot.runner_up.name[:12] }}{% else %}Radar overlays{% endif %}
+            </div>
+          </div>
+        </div>
+      </a>
+
+      <a href="/releases" class="menu-tile" style="--tile-accent:#8b5cf6;">
+        <img src="/static/avatars/sophia.webp" alt="Sophia" class="menu-tile-art">
+        <div class="menu-tile-body">
+          <div class="menu-tile-icon">🚀</div>
+          <div>
+            <div class="menu-tile-title">RELEASES</div>
+            <div class="menu-tile-sub">{{ snapshot.counts.new_30d }} in 30 days</div>
+          </div>
+        </div>
+      </a>
+
+      <a href="/analytics" class="menu-tile" style="--tile-accent:#f59e0b;">
+        <img src="/static/avatars/todd.webp" alt="Todd" class="menu-tile-art">
+        <div class="menu-tile-body">
+          <div class="menu-tile-icon">📈</div>
+          <div>
+            <div class="menu-tile-title">ANALYTICS</div>
+            <div class="menu-tile-sub">Frontier {{ "%.0f"|format(snapshot.leader.active_score) if snapshot.leader else "0" }} · Hex &amp; 3D</div>
+          </div>
+        </div>
+      </a>
+
+      <a href="/optimizer" class="menu-tile" style="--tile-accent:#ff5a1f;">
+        <img src="/static/avatars/marcus.webp" alt="Marcus" class="menu-tile-art">
+        <div class="menu-tile-body">
+          <div class="menu-tile-icon">⚙</div>
+          <div>
+            <div class="menu-tile-title">OPTIMIZER</div>
+            <div class="menu-tile-sub">Best plan &amp; API cost</div>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;padding:16px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+    <div class="section-tag"><span class="sec-num">01</span><span>ECOSYSTEM</span><span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--acid);">{{ snapshot.counts.models }} models mapped</span></div>
+    <span style="font-size:0.78rem;color:var(--text-muted);">every model, wired to its Guild Guardian · click any node to open card</span>
+  </div>
+  <div class="canvas-box">
+    <div class="canvas-overlay">
+      <div>
+        <div style="font-size:0.7rem;font-weight:700;color:var(--text-muted);letter-spacing:0.08em;">BIG BANG</div>
+        <div style="font-family:var(--font-display);font-style:italic;font-weight:900;font-size:1.75rem;color:var(--acid);line-height:0.95;">TODAY</div>
+      </div>
+      <div class="canvas-controls">
+        <button type="button" class="icon-btn" onclick="window.bigBangZoom(1.25)">+</button>
+        <button type="button" class="icon-btn" onclick="window.bigBangZoom(0.8)">−</button>
+        <button type="button" class="icon-btn" onclick="window.bigBangZoom(0)">RESET</button>
+      </div>
+    </div>
+    <canvas id="big-bang-canvas"></canvas>
+    <div id="big-bang-tooltip" class="canvas-tooltip"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+    <div class="section-tag"><span class="sec-num">02</span><span>THE GUILD ROSTER · 5 FEMALE &amp; 5 MALE GUARDIANS</span></div>
+    <a href="/leaderboards" style="font-size:0.8rem;color:var(--acid);font-weight:700;">Full Leaderboard →</a>
+  </div>
+  <div class="grid grid-5">
+    {% for g in snapshot.guild_roster %}
+    <a href="/leaderboards?developer={{ g.primary_dev }}" class="roster-card">
+      <img src="{{ g.avatar_sm_url }}" alt="{{ g.name }}" class="avatar-md" style="border-color:{{ g.accent }}">
+      <div style="min-width:0;">
+        <div style="font-weight:800;font-size:0.92rem;color:{{ g.accent }};">{{ g.emblem }} {{ g.name }}</div>
+        <div style="font-size:0.75rem;font-weight:700;">{{ g.role }}</div>
+        <div style="font-size:0.72rem;color:var(--text-muted);">{{ g.faction }}</div>
+        <div class="mono" style="font-size:0.72rem;color:var(--text-muted);margin-top:3px;">
+          {{ g.model_count }} models{% if g.top_score %} · #1 {{ g.top_score }}{% endif %}
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const roster = {{ snapshot.guild_roster|tojson }};
+  const board = {{ snapshot.top_board|tojson }};
+  fetch("/api/models?limit=240").then(r => r.json()).then(d => {
+    const list = (d.items || []).filter(m => m.overall_score != null);
+    window.AIAnalyticsViz.initBigBang("big-bang-canvas", "big-bang-tooltip", roster, list.length ? list : board);
+  }).catch(() => {
+    window.AIAnalyticsViz.initBigBang("big-bang-canvas", "big-bang-tooltip", roster, board);
+  });
+});
+</script>
+{% endblock %}

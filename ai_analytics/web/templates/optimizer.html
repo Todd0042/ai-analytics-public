@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="display-header">
+  <div>
+    <h1 class="display-h1">SUBSCRIPTION OPTIMIZER</h1>
+    <div class="hazard-rule"></div>
+  </div>
+  <p class="display-sub">
+    Set your monthly prompt cadence and volume. AI Analytics evaluates real subscriptions, IDE plans, OpenRouter APIs, and Local Ollama GPUs side by side.
+  </p>
+</div>
+
+<div class="grid grid-setup">
+  <form method="get" action="/optimizer" class="card" style="display:grid;gap:14px;">
+    <div class="section-tag"><span class="sec-num">01</span><span>YOUR SETUP</span></div>
+
+    <div>
+      <div style="font-size:0.78rem;color:var(--text-muted);font-weight:600;margin-bottom:6px;">Workload Presets</div>
+      <div class="chip-group">
+        {% for pid, cfg in presets.items() %}
+        <a href="/optimizer?preset={{ pid }}" class="choice-chip {% if active_preset == pid %}active{% endif %}">{{ cfg.label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <input type="hidden" name="preset" value="{{ active_preset }}">
+    <label style="display:grid;gap:5px;font-size:0.8rem;">
+      <span style="color:var(--text-muted);">Messages per day</span>
+      <input type="number" name="messages_per_day" step="5" value="{{ result.workload.messages_per_day }}">
+    </label>
+    <label style="display:grid;gap:5px;font-size:0.8rem;">
+      <span style="color:var(--text-muted);">Input tokens / message</span>
+      <input type="number" name="input_tokens" step="500" value="{{ result.workload.input_tokens_per_msg }}">
+    </label>
+    <label style="display:grid;gap:5px;font-size:0.8rem;">
+      <span style="color:var(--text-muted);">Output tokens / message</span>
+      <input type="number" name="output_tokens" step="200" value="{{ result.workload.output_tokens_per_msg }}">
+    </label>
+    <label style="display:grid;gap:5px;font-size:0.8rem;">
+      <span style="color:var(--text-muted);">Prompt cache hit ratio (0–0.9)</span>
+      <input type="number" name="cache_hit" step="0.05" min="0" max="0.9" value="{{ result.workload.cache_hit_ratio }}">
+    </label>
+    <button type="submit" class="btn btn-acid" style="padding:10px;">Compute Optimal Stack →</button>
+    <div class="mono" style="font-size:0.75rem;color:var(--text-muted);text-align:center;">
+      Monthly Volume: {{ result.workload.monthly_input_m }}M in · {{ result.workload.monthly_output_m }}M out
+    </div>
+  </form>
+
+  <div style="display:grid;gap:16px;">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+        <div class="section-tag"><span class="sec-num">02</span><span>TRADE-OFFS SHOOTOUT</span></div>
+        <span class="badge badge-acid">{{ result.recommendation }} · {{ result.savings_note }}</span>
+      </div>
+
+      <div class="grid grid-3" style="margin-bottom:16px;">
+        {% set o = shootout.overall %}
+        {% set p = shootout.performance %}
+        {% set v = shootout.value %}
+        {% for col_title, dot_col, item in [
+          ("Best Overall Fit", "#22d3ee", o),
+          ("Best Frontier Power", "#ff5a1f", p),
+          ("Best Budget Value", "#34d399", v)
+        ] %}
+        {% if item %}
+        <div style="padding:14px;border-radius:12px;background:var(--bg-elevated);border:1px solid var(--border);border-top:2.5px solid {{ dot_col }};">
+          <div style="font-size:0.75rem;font-weight:700;color:{{ dot_col }};">● {{ col_title }}</div>
+          <div class="mono" style="font-size:1.75rem;font-weight:800;margin:6px 0 2px;">${{ "%.2f"|format(item.effective_monthly_cost) }}<span style="font-size:0.8rem;color:var(--text-muted);">/mo</span></div>
+          <div style="font-weight:700;font-size:0.86rem;">{{ item.provider }} — {{ item.plan_name }}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Est. Capability {{ item.capability_score }} · {{ "Fits Cap" if item.fits_within_cap else "Overage est." }}</div>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Plan</th><th>Provider</th><th>List</th><th>Effective $/mo</th><th>Cap Fit</th><th>Est. Cap</th></tr></thead>
+          <tbody>
+            {% for p in result.plans[:12] %}
+            <tr>
+              <td style="font-weight:700;">{{ p.plan_name }}</td>
+              <td style="font-size:0.8rem;color:var(--text-muted);">{{ p.provider }}</td>
+              <td class="mono">${{ "%.2f"|format(p.monthly_price_usd) }}</td>
+              <td class="mono" style="color:var(--acid);font-weight:700;">${{ "%.2f"|format(p.effective_monthly_cost) }}</td>
+              <td>{% if p.fits_within_cap %}<span class="badge badge-green">Fits ({{ p.utilization_pct }}%)</span>{% else %}<span class="badge">Over ({{ p.utilization_pct }}%)</span>{% endif %}</td>
+              <td class="mono">{{ p.capability_score }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Pay-As-You-Go OpenRouter / API Estimate (&ge;50 Rasch)</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Model</th><th>Lab</th><th>Rasch</th><th>In / Out $/1M</th><th>Est. $/mo</th></tr></thead>
+          <tbody>
+            {% for a in result.top_value_api %}
+            <tr>
+              <td style="font-weight:700;"><a href="/models/{{ a.developer }}/{{ a.slug }}">{{ a.name }}</a></td>
+              <td style="font-size:0.8rem;color:var(--text-muted);">{{ a.developer|dev_label }}</td>
+              <td class="mono">{{ a.overall_score }}</td>
+              <td class="mono" style="font-size:0.78rem;">${{ a.input_price_per_m }} / ${{ a.output_price_per_m }}</td>
+              <td class="mono" style="color:var(--emerald);font-weight:700;">${{ "%.2f"|format(a.monthly_api_cost) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

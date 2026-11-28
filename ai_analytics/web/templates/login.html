@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Guild Vault Access — AI Analytics</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,800;1,900&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css?v=20261115d">
+  <script src="/static/js/theme.js?v=20261115d"></script>
+</head>
+<body>
+  <div class="login-shell">
+    <div class="login-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;">
+        <div class="brand-tag"><span>✦</span><span>AI ANALYTICS</span></div>
+        <span class="badge badge-acid">VAULT LOCKED</span>
+      </div>
+      <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:16px;">
+        Private Observatory · Sign in with your Guild credentials.
+      </div>
+
+      {% if error %}
+      <div class="login-error">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="/login" style="display:grid;gap:14px;">
+        <input type="hidden" name="next_path" value="{{ next_path }}">
+        <label style="display:grid;gap:5px;font-size:0.84rem;">
+          <span style="color:var(--text-muted);font-weight:600;">Guild Username</span>
+          <input type="text" name="username" required autocomplete="username" autofocus>
+        </label>
+        <label style="display:grid;gap:5px;font-size:0.84rem;">
+          <span style="color:var(--text-muted);font-weight:600;">Passphrase</span>
+          <input type="password" name="password" required autocomplete="current-password">
+        </label>
+        <button type="submit" class="btn btn-acid" style="margin-top:4px;padding:11px;font-size:0.92rem;">
+          UNLOCK OBSERVATORY →
+        </button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

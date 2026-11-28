@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="display-header">
+  <div>
+    <h1 class="display-h1">CAPABILITY &amp; SIGNAL TELEMETRY</h1>
+    <div class="hazard-rule"></div>
+  </div>
+  <p class="display-sub">
+    Interactive 3D Capability Terrain, open-weights parity gauge, honeycomb capability matrix across top models, and longitudinal SOTA shifts.
+  </p>
+</div>
+
+<div class="grid grid-6" style="margin-bottom:18px;">
+  <div class="card spark-kpi" style="--spark-col:#f5c451;">
+    <div class="kpi-label">TOP CLOSED</div>
+    <div class="spark-num">{{ analytics.top_closed_score }}</div>
+    <svg width="100%" height="26" viewBox="0 0 120 26"><polyline fill="none" stroke="#f5c451" stroke-width="2" points="0,22 25,18 55,15 80,10 105,6 120,4"/></svg>
+    <div class="kpi-foot">Highest scored proprietary</div>
+  </div>
+  <div class="card spark-kpi" style="--spark-col:#22d3ee;">
+    <div class="kpi-label">TOP OPEN WEIGHTS</div>
+    <div class="spark-num">{{ analytics.top_open_score }}</div>
+    <svg width="100%" height="26" viewBox="0 0 120 26"><polyline fill="none" stroke="#22d3ee" stroke-width="2" points="0,24 30,20 65,14 95,11 120,7"/></svg>
+    <div class="kpi-foot">Highest scored open weights</div>
+  </div>
+  <div class="card spark-kpi" style="--spark-col:#ec4899;">
+    <div class="kpi-label">OPEN GAP</div>
+    <div class="spark-num">{% if analytics.open_closed_gap is not none %}{{ analytics.open_closed_gap }} pts{% else %}—{% endif %}</div>
+    <svg width="100%" height="26" viewBox="0 0 120 26"><polyline fill="none" stroke="#ec4899" stroke-width="2" points="0,6 30,10 60,12 95,17 120,18"/></svg>
+    <div class="kpi-foot">Rasch frontier delta</div>
+  </div>
+  <div class="card spark-kpi" style="--spark-col:#a78bfa;">
+    <div class="kpi-label">SCORED MODELS</div>
+    <div class="spark-num">{{ analytics.total_scored }}</div>
+    <svg width="100%" height="26" viewBox="0 0 120 26"><polyline fill="none" stroke="#a78bfa" stroke-width="2" points="0,20 30,15 65,11 100,6 120,3"/></svg>
+    <div class="kpi-foot">of {{ analytics.total_catalog }} total catalog</div>
+  </div>
+  <div class="card spark-kpi" style="--spark-col:#d4ff2a;">
+    <div class="kpi-label">PRICE HALVING</div>
+    <div class="spark-num">{% if analytics.price_halving_months %}{{ analytics.price_halving_months }} mo{% else %}—{% endif %}</div>
+    <svg width="100%" height="26" viewBox="0 0 120 26"><polyline fill="none" stroke="#d4ff2a" stroke-width="2" points="0,5 30,8 65,14 95,20 120,23"/></svg>
+    <div class="kpi-foot">Inference deflation rate</div>
+  </div>
+  <div class="card spark-kpi" style="--spark-col:#ff5a1f;">
+    <div class="kpi-label">LABS TRACKED</div>
+    <div class="spark-num">{{ analytics.developer_leaderboard|length }}</div>
+    <svg width="100%" height="26" viewBox="0 0 120 26"><polyline fill="none" stroke="#ff5a1f" stroke-width="2" points="0,18 25,14 55,10 90,7 120,5"/></svg>
+    <div class="kpi-foot">Active Frontier Orgs</div>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns: 360px 1fr; gap:16px; margin-bottom:20px;">
+  <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+    <div class="section-tag"><span class="sec-num">01</span><span>OPEN-WEIGHTS PARITY</span></div>
+    <svg viewBox="0 0 260 165" style="width:100%;max-width:290px;margin:10px auto;">
+      <defs>
+        <linearGradient id="parityGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#22d3ee"/>
+          <stop offset="55%" stop-color="#a78bfa"/>
+          <stop offset="100%" stop-color="#ec4899"/>
+        </linearGradient>
+      </defs>
+      <path d="M 30 140 A 100 100 0 0 1 230 140" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="16" stroke-linecap="round"/>
+      {% set arc_len = 314.16 %}
+      {% set dash_off = arc_len * (1.0 - (open_parity_pct / 100.0)) %}
+      <path d="M 30 140 A 100 100 0 0 1 230 140" fill="none" stroke="url(#parityGrad)" stroke-width="16" stroke-linecap="round"
+            stroke-dasharray="{{ arc_len }}" stroke-dashoffset="{{ "%.1f"|format(dash_off) }}"/>
+      <text x="130" y="112" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans,sans-serif" font-size="34" font-weight="800">{{ open_parity_pct }}%</text>
+      <text x="130" y="136" text-anchor="middle" fill="#9aa6bc" font-family="JetBrains Mono,monospace" font-size="9.5" letter-spacing="1.4">OPEN / CLOSED RATIO</text>
+    </svg>
+    <div style="font-size:0.8rem;display:grid;gap:6px;border-top:1px solid var(--border);padding-top:10px;">
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Top Closed</span><b class="mono">{{ analytics.top_closed_score }}</b></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Top Open</span><b class="mono" style="color:var(--cyan);">{{ analytics.top_open_score }}</b></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Annual Price Slope</span><b class="mono">{{ analytics.price_decay_pct_per_year or "—" }}%</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div class="section-tag"><span class="sec-num">02</span><span>HONEYCOMB CAPABILITY MAP</span><span style="font-size:0.78rem;color:var(--text-muted);font-family:var(--font-mono);">Top {{ board[:24]|length }} × 7 Domains</span></div>
+      <span class="badge badge-acid">RASCH PROFILE</span>
+    </div>
+    <svg id="honeycomb-svg" style="width:100%;height:auto;display:block;"></svg>
+    <div style="display:flex;align-items:center;gap:10px;font-size:0.74rem;color:var(--text-muted);margin-top:8px;">
+      <span>lower</span>
+      <span style="display:inline-block;width:110px;height:7px;border-radius:99px;background:linear-gradient(90deg,#3b42b8,#7c3aed,#db2777,#f97316,#facc15);"></span>
+      <span>higher</span>
+      <span style="margin-left:auto;">Hover any hex for exact score</span>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card" style="padding:14px;">
+    <div class="canvas-box">
+      <div class="canvas-overlay">
+        <div>
+          <div class="badge badge-acid">3D CAPABILITY TERRAIN (DRAG TO ORBIT)</div>
+          <div style="font-size:0.76rem;color:#cbd5e1;margin-top:4px;">Acid pillars = Closed Frontier · Cyan = Open Weights</div>
+        </div>
+      </div>
+      <canvas id="terrain-canvas"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span class="section-tag"><span class="sec-num">03</span><span>DEVELOPER DOMINANCE</span></span>
+      <span class="badge">{{ analytics.developer_leaderboard|length }} Orgs</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Developer</th><th>Top Model</th><th>Peak</th><th>Avg</th><th>Count</th></tr></thead>
+        <tbody>
+          {% for d in analytics.developer_leaderboard[:11] %}
+          <tr>
+            <td style="font-weight:700;"><a href="/leaderboards?developer={{ d.developer }}">{{ d.developer|dev_label }}</a></td>
+            <td style="font-size:0.8rem;">{{ d.top_model }}</td>
+            <td class="mono" style="color:var(--acid);font-weight:700;">{{ d.top_score }}</td>
+            <td class="mono">{{ d.avg_score }}</td>
+            <td class="mono">{{ d.model_count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const pts = {{ analytics.frontier_points|tojson }};
+  const board = {{ board|tojson }};
+  const doms = {{ hex_domains|tojson }};
+  window.AIAnalyticsViz.initTerrain3D("terrain-canvas", pts);
+  window.AIAnalyticsViz.renderHoneycombHexMap("honeycomb-svg", board, doms);
+});
+</script>
+{% endblock %}

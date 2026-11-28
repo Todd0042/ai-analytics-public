@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="display-header">
+  <div>
+    <h1 class="display-h1">COMPARE LAB</h1>
+    <div class="hazard-rule"></div>
+  </div>
+  <p class="display-sub">
+    Put up to three models side by side across capability wheels, domain coverage, and real token economics.
+  </p>
+</div>
+
+{% set slot_cols = ["#22d3ee", "#ff5a1f", "#34d399"] %}
+<form method="get" action="/compare" class="grid grid-3" style="margin-bottom:20px;">
+  {% for idx in range(3) %}
+  {% set m = selected[idx] if selected|length > idx else none %}
+  <div class="card compare-slot" style="--slot-col:{{ slot_cols[idx] }}">
+    {% if m %}
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img src="{{ m.character.avatar_sm_url }}" alt="{{ m.character.name }}" class="avatar-md" style="border-color:{{ slot_cols[idx] }}">
+      <div>
+        <div style="font-weight:800;font-size:1rem;"><a href="/models/{{ m.developer }}/{{ m.slug }}">{{ m.name }}</a></div>
+        <div style="font-size:0.76rem;color:var(--text-muted);">{{ m.developer_label }} · {{ m.character.name }}</div>
+        <div style="color:var(--gold);font-size:0.72rem;letter-spacing:1.5px;">★★★★★★</div>
+      </div>
+    </div>
+    <div style="font-size:0.78rem;color:var(--text-muted);">
+      Rasch <b class="mono" style="color:{{ slot_cols[idx] }}">{% if m.overall_score %}{{ "%.1f"|format(m.overall_score) }}{% else %}—{% endif %}</b> · Blend <b class="mono">{{ m.blended_price_per_m|fmt_price }}/1M</b>
+    </div>
+    {% endif %}
+    <select id="cmp-{{ idx + 1 }}" onchange="syncCompareUrl(); this.form.submit();">
+      {% if idx == 2 %}<option value="">(Optional 3rd model)</option>{% endif %}
+      {% for opt in catalog %}
+      <option value="{{ opt.slug }}" {% if m and m.slug == opt.slug %}selected{% endif %}>
+        {{ opt.name }}{% if opt.overall_score %} ({{ "%.1f"|format(opt.overall_score) }}){% endif %}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endfor %}
+  <input type="hidden" id="models-hidden" name="models" value="{{ selected|map(attribute='slug')|join(',') }}">
+</form>
+
+{% if selected %}
+<div class="grid grid-hud">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div class="section-tag"><span class="sec-num">01</span><span>OVERLAID WHEELS</span></div>
+      <div style="display:flex;gap:12px;font-size:0.76rem;">
+        {% for m in selected %}
+        <span><span style="color:{{ slot_cols[loop.index0] }};">●</span> {{ m.name }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    <canvas id="radar-canvas" style="width:100%;height:340px;display:block;"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="section-tag" style="margin-bottom:14px;"><span class="sec-num">02</span><span>WHICH MODEL WINS FOR MY TASKS?</span></div>
+    <div class="chip-group" style="margin-bottom:14px;" id="task-chips">
+      {% for c in radar_cats %}
+      <button type="button" class="choice-chip {% if loop.first %}active{% endif %}" onclick="selectCompareTask('{{ c }}', this)">
+        {{ category_labels[c] }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <div id="task-bars" style="display:grid;gap:10px;margin-bottom:18px;"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Spec</th>{% for m in selected %}<th>{{ m.name[:16] }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          <tr><td>Rasch Overall</td>{% for m in selected %}<td class="mono" style="color:var(--acid);font-weight:700;">{% if m.overall_score %}{{ "%.1f"|format(m.overall_score) }}{% else %}—{% endif %}</td>{% endfor %}</tr>
+          <tr><td>Context</td>{% for m in selected %}<td class="mono">{{ m.context_length|fmt_ctx }}</td>{% endfor %}</tr>
+          <tr><td>In / Out $/1M</td>{% for m in selected %}<td class="mono">{{ m.input_price_per_m|fmt_price }} / {{ m.output_price_per_m|fmt_price }}</td>{% endfor %}</tr>
+          <tr><td>Open Weights</td>{% for m in selected %}<td>{{ "Yes" if m.is_open_weights else "Closed" }}</td>{% endfor %}</tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+const COMPARE_MODELS = {{ selected|tojson }};
+const SLOT_COLORS = ["#22d3ee", "#ff5a1f", "#34d399"];
+
+function syncCompareUrl() {
+  const vals = ["cmp-1", "cmp-2", "cmp-3"].map(id => document.getElementById(id)?.value).filter(Boolean);
+  document.getElementById("models-hidden").value = vals.join(",");
+}
+
+function selectCompareTask(cat, btn) {
+  document.querySelectorAll("#task-chips .choice-chip").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  const container = document.getElementById("task-bars");
+  if (!container) return;
+  const ranked = COMPARE_MODELS.map((m, idx) => {
+    const cs = (m.categories || {})[cat];
+    return { name: m.name, score: cs ? cs.score : (m.overall_score || 0), measured: !!cs, col: SLOT_COLORS[idx % 3] };
+  }).sort((a, b) => b.score - a.score);
+
+  container.innerHTML = ranked.map((r, i) => `
+    <div style="display:grid;grid-template-columns:160px 1fr 48px;align-items:center;gap:10px;">
+      <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+        ${i === 0 ? '<span class="badge badge-acid" style="margin-right:5px;">LEADS</span>' : ''}${r.name}
+      </div>
+      <div class="mini-track" style="width:100%;height:8px;"><div class="mini-fill" style="width:${r.score}%;background:${r.col};"></div></div>
+      <span class="mono" style="text-align:right;font-weight:700;">${r.score.toFixed(1)}</span>
+    </div>
+  `).join("");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  selectCompareTask("coding", document.querySelector("#task-chips .choice-chip"));
+  const canvas = document.getElementById("radar-canvas");
+  if (!canvas || !COMPARE_MODELS.length) return;
+  const ctx = canvas.getContext("2d");
+  const cats = {{ radar_cats|tojson }};
+  const labels = { coding: "Coding", reasoning: "Reasoning", math: "Math", science: "Science", chat: "General", vision: "Vision", long_context: "Long Ctx" };
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = 340 * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const w = rect.width, h = 340, cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.36;
+  ctx.strokeStyle = "rgba(154,166,188,0.18)";
+  [0.25, 0.5, 0.75, 1.0].forEach(lvl => {
+    ctx.beginPath();
+    cats.forEach((_, idx) => {
+      const a = (idx / cats.length) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(a) * r * lvl, y = cy + Math.sin(a) * r * lvl;
+      idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.stroke();
+  });
+
+  ctx.font = "600 11px Plus Jakarta Sans, sans-serif";
+  ctx.fillStyle = "#9aa6bc";
+  cats.forEach((c, idx) => {
+    const a = (idx / cats.length) * Math.PI * 2 - Math.PI / 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillText(labels[c] || c, cx + Math.cos(a) * (r + 18), cy + Math.sin(a) * (r + 18) + 4);
+  });
+
+  COMPARE_MODELS.forEach((m, mi) => {
+    const col = SLOT_COLORS[mi % SLOT_COLORS.length];
+    ctx.beginPath();
+    const pts = cats.map((c, idx) => {
+      const cs = (m.categories || {})[c];
+      const val = cs ? cs.score : (m.overall_score || 45);
+      const frac = Math.min(1, Math.max(0.12, val / 100));
+      const a = (idx / cats.length) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(a) * r * frac, y = cy + Math.sin(a) * r * frac;
+      idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      return [x, y];
+    });
+    ctx.closePath();
+    ctx.fillStyle = col + "22";
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    pts.forEach(([x, y]) => {
+      ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+    });
+  });
+});
+</script>
+{% endblock %}

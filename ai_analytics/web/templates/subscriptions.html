@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="display-header">
+  <div>
+    <h1 class="display-h1">PLANS &amp; SUBSCRIPTIONS</h1>
+    <div class="hazard-rule"></div>
+  </div>
+  <a href="/optimizer" class="btn btn-acid">Run Personal Optimizer →</a>
+</div>
+
+<div class="tabs">
+  {% for t, lbl in [("all", "All Plans"), ("consumer", "Consumer"), ("power", "Power ($100+)"), ("ide", "IDE Coding"), ("api", "API Tiers"), ("local", "Local GPU")] %}
+  <a href="/subscriptions?tier={{ t }}" class="tab {% if tier == t %}active{% endif %}">{{ lbl }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid grid-3">
+  {% for p in plans %}
+  <div class="card" style="display:flex;flex-direction:column;gap:10px;border-top:2.5px solid {% if p.character %}{{ p.character.accent }}{% else %}var(--acid){% endif %};">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        {% if p.character %}
+        <img src="{{ p.character.avatar_sm_url }}" alt="{{ p.character.name }}" class="avatar-sm" style="border-color:{{ p.character.accent }}">
+        {% endif %}
+        <div>
+          <div style="font-weight:800;">{{ p.plan_name }}</div>
+          <div style="font-size:0.76rem;color:var(--text-muted);">{{ p.provider }} · <span class="badge">{{ p.tier|upper }}</span></div>
+        </div>
+      </div>
+      <div class="mono" style="font-size:1.2rem;font-weight:800;color:var(--acid);">
+        {% if p.monthly_price_usd == 0 %}$0{% else %}${{ "%.2f"|format(p.monthly_price_usd)|replace(".00","") }}{% endif %}<span style="font-size:0.72rem;color:var(--text-muted);">/mo</span>
+      </div>
+    </div>
+    <div style="font-size:0.83rem;"><strong>Best for:</strong> {{ p.best_for }}</div>
+    <div style="font-size:0.79rem;color:var(--text-muted);">{{ p.rate_limit_note }}</div>
+    <ul style="margin:4px 0 0;padding-left:18px;font-size:0.79rem;color:var(--text-muted);">
+      {% for h in p.highlights %}<li>{{ h }}</li>{% endfor %}
+    </ul>
+    <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:0.78rem;">
+      <span class="mono">Est. Cap {{ p.estimated_capability }}</span>
+      <a href="{{ p.url }}" {% if p.url.startswith("http") %}target="_blank" rel="noopener noreferrer"{% endif %} style="color:var(--acid);font-weight:700;">Details →</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

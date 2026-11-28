@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="display-header">
+  <div>
+    <h1 class="display-h1">RELEASES &amp; DISPATCH</h1>
+    <div class="hazard-rule"></div>
+  </div>
+  <p class="display-sub">
+    {{ events|length }} model releases, Epoch AI updates, and observed API price drops.
+  </p>
+</div>
+
+<form method="get" action="/releases" class="filter-bar">
+  <select name="developer">
+    <option value="all" {% if filters.developer == "all" %}selected{% endif %}>All Developers</option>
+    {% for d in developers %}
+    <option value="{{ d }}" {% if filters.developer == d %}selected{% endif %}>{{ d|dev_label }}</option>
+    {% endfor %}
+  </select>
+  <select name="source">
+    <option value="all" {% if filters.source == "all" %}selected{% endif %}>All Event Types</option>
+    <option value="openrouter_release" {% if filters.source == "openrouter_release" %}selected{% endif %}>OpenRouter Releases</option>
+    <option value="epoch_update" {% if filters.source == "epoch_update" %}selected{% endif %}>Epoch AI Updates</option>
+    <option value="price_drop" {% if filters.source == "price_drop" %}selected{% endif %}>Price Shifts</option>
+    <option value="changelog" {% if filters.source == "changelog" %}selected{% endif %}>Lab Blogs / RSS</option>
+  </select>
+  <button type="submit" class="btn btn-acid">Filter Feed</button>
+</form>
+
+<div style="display:grid;gap:12px;">
+  {% for ev in events %}
+  <div class="card" style="display:flex;gap:14px;align-items:center;border-left:3px solid {{ ev.character.accent }};">
+    <img src="{{ ev.character.avatar_sm_url }}" alt="{{ ev.character.name }}" class="avatar-md" style="border-color:{{ ev.character.accent }}">
+    <div style="flex:1;min-width:0;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">
+        <span class="badge">{{ ev.developer_label }}</span>
+        <span class="badge badge-cyan">{{ ev.source.replace("_", " ")|upper }}</span>
+        <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">{{ ev.published_at }}</span>
+      </div>
+      <a href="{{ ev.url }}" style="font-weight:800;font-size:1rem;display:block;">{{ ev.title }}</a>
+      <div style="color:var(--text-muted);font-size:0.84rem;margin-top:3px;">{{ ev.summary }}</div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center;color:var(--text-muted);">No events recorded yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

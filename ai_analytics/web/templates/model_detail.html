@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:0.84rem;color:var(--text-muted);">
+  <div><a href="/models">Operators</a> / <span>{{ model.developer_label }}</span></div>
+  <a href="/leaderboards" style="color:var(--acid);font-weight:600;">← Back to Leaderboards</a>
+</div>
+
+<div class="operator-hero" style="--hero-accent:{{ model.character.accent }};">
+  <img src="{{ model.character.avatar_url }}" alt="{{ model.character.name }}" class="operator-portrait-bg">
+  <div style="position:relative;z-index:2;max-width:60%;">
+    <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:8px;">
+      {% set sc = model.overall_score or 0 %}
+      <span class="s-grade-big">{% if sc >= 74 %}S{% elif sc >= 62 %}A{% elif sc >= 50 %}B{% else %}C{% endif %}</span>
+      <div>
+        <div style="font-size:0.72rem;letter-spacing:0.22em;color:var(--gold);font-weight:700;">RANK</div>
+        <div style="color:var(--gold);letter-spacing:2px;font-size:0.85rem;">★★★★★★</div>
+      </div>
+    </div>
+
+    <div style="font-size:0.84rem;color:var(--text-muted);font-weight:600;">{{ model.character.name }} · {{ model.character.role }} a.k.a.</div>
+    <h1 class="display-h1" style="margin:2px 0 6px;">{{ model.name }}</h1>
+    <div class="mono" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">({{ model.openrouter_id or model.slug }})</div>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+      {% if model.is_pareto_frontier %}<span class="badge badge-acid">★ PARETO FRONTIER</span>{% endif %}
+      {% if model.is_open_weights %}<span class="badge badge-cyan">OPEN WEIGHTS</span>{% endif %}
+      {% if model.is_reasoning %}<span class="badge badge-violet">REASONING ENGINE</span>{% endif %}
+    </div>
+
+    <p style="margin:0 0 14px;color:#d6deec;font-size:0.88rem;max-width:620px;">
+      {{ model.description or model.character.tagline }}
+    </p>
+
+    <div style="display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:0.82rem;margin-bottom:14px;">
+      <span class="mono" style="color:var(--text-muted);">GUARDIAN</span><span>{{ model.character.name }} — "{{ model.character.tagline }}"</span>
+      <span class="mono" style="color:var(--text-muted);">STANDING</span>
+      <span>{% if model.standing_rank %}#{{ model.standing_rank }} of {{ model.standing_total }} overall{% else %}Thin / Unranked{% endif %}</span>
+    </div>
+
+    {% if model.top_skills %}
+    <div style="font-size:0.72rem;letter-spacing:0.12em;color:var(--text-muted);font-weight:700;margin-bottom:6px;">SIGNATURE SKILLS</div>
+    <div class="skill-rings">
+      {% for sk in model.top_skills %}
+      {% set pct = (sk.score / 100.0) %}
+      <div class="skill-ring-item">
+        <svg width="46" height="46" viewBox="0 0 46 46">
+          <circle cx="23" cy="23" r="18" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4"/>
+          <circle cx="23" cy="23" r="18" fill="none" stroke="{{ model.character.accent }}" stroke-width="4"
+                  stroke-dasharray="113.1" stroke-dashoffset="{{ "%.1f"|format(113.1 * (1 - pct)) }}"
+                  transform="rotate(-90 23 23)" stroke-linecap="round"/>
+          <text x="23" y="27" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">{{ "%.0f"|format(sk.score) }}</text>
+        </svg>
+        <span style="font-size:0.82rem;font-weight:600;">{{ loop.index }}. {{ category_labels.get(sk.category, sk.category) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <a href="/compare?models={{ model.slug }}" class="btn btn-acid">Compare ↗</a>
+      <a href="/badge/{{ model.developer }}/{{ model.slug }}.svg" class="btn">Badge SVG ↗</a>
+      {% if model.openrouter_id %}
+      <a href="https://openrouter.ai/{{ model.openrouter_id }}" target="_blank" rel="noopener noreferrer" class="btn">OpenRouter ↗</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-5" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="kpi-label">Rasch Capability</div>
+    <div class="kpi-value" style="color:var(--acid);">{% if model.overall_score %}{{ "%.1f"|format(model.overall_score) }}{% else %}—{% endif %}</div>
+    <div class="kpi-foot mono">{% if model.overall_ci_low %}CI {{ "%.1f"|format(model.overall_ci_low) }}–{{ "%.1f"|format(model.overall_ci_high) }}{% else %}—{% endif %}</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Released</div>
+    <div class="kpi-value" style="font-size:1.35rem;">{{ model.release_date or "—" }}</div>
+    <div class="kpi-foot">{% if model.eci_score %}Epoch ECI {{ "%.1f"|format(model.eci_score) }}{% else %}{{ model.developer_label }}{% endif %}</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Context Window</div>
+    <div class="kpi-value" style="font-size:1.45rem;">{{ model.context_length|fmt_ctx }}</div>
+    <div class="kpi-foot">Max output: {{ model.max_output_tokens|fmt_ctx }}</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">API In / Out ($/1M)</div>
+    <div class="kpi-value" style="font-size:1.35rem;">{{ model.input_price_per_m|fmt_price }} / {{ model.output_price_per_m|fmt_price }}</div>
+    <div class="kpi-foot">Blend: {{ model.blended_price_per_m|fmt_price }}/1M</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">{% if vram_info %}Local VRAM (Q4_K_M){% else %}Benchmarks{% endif %}</div>
+    <div class="kpi-value" style="font-size:1.45rem;">{% if vram_info %}{{ vram_info.total_gb }} GB{% else %}{{ model.benchmark_count }}{% endif %}</div>
+    <div class="kpi-foot">{% if vram_info %}{{ vram_info.recommended_gpu }}{% else %}{{ model.benchmarks|length }} recorded cells{% endif %}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">
+    <span class="section-tag"><span class="sec-num">01</span><span>BENCHMARKS ON FILE</span></span>
+    <span class="badge">{{ model.benchmarks|length }} Results</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Benchmark</th>
+          <th>Domain</th>
+          <th>Raw</th>
+          <th>Normalized</th>
+          <th>Difficulty b<sub>j</sub></th>
+          <th>Date</th>
+          <th>Source</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in model.benchmarks %}
+        <tr>
+          <td style="font-weight:700;">{{ b.benchmark_name }} {% if b.in_eci %}<span class="badge badge-acid">ECI</span>{% endif %}</td>
+          <td><span class="badge">{{ b.category }}</span></td>
+          <td class="mono">{{ "%.3f"|format(b.raw_score) }}</td>
+          <td class="mono" style="color:var(--emerald);font-weight:700;">{{ "%.1f"|format(b.normalized_score * 100) }}%</td>
+          <td class="mono">{{ "%.2f"|format(b.difficulty) }}</td>
+          <td class="mono">{{ b.recorded_date or "—" }}</td>
+          <td style="font-size:0.78rem;color:var(--text-muted);">{{ b.source }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">No benchmark scores matched for this variant yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

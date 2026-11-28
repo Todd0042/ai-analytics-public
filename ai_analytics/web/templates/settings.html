@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="display-header">
+  <div>
+    <h1 class="display-h1">SYSTEM &amp; TELEMETRY</h1>
+    <div class="hazard-rule"></div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button type="button" class="btn btn-acid" onclick="triggerJob('/api/sync', this)">Sync Data Now</button>
+    <button type="button" class="btn" onclick="triggerJob('/api/rescore', this)">Recompute Rasch</button>
+  </div>
+</div>
+
+<div id="job-status" class="card" style="display:none;margin-bottom:16px;border-color:var(--acid);"></div>
+
+<div class="grid grid-3" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="kpi-label">Database Coverage</div>
+    <div class="kpi-value" style="color:var(--acid);">{{ snapshot.counts.models }} models</div>
+    <div class="kpi-foot">{{ snapshot.counts.benchmarks }} benchmarks · {{ snapshot.counts.results }} result cells</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Worker Daemon</div>
+    <div class="kpi-value" style="font-size:1.35rem;">{{ worker_status|upper }}</div>
+    <div class="kpi-foot">Auto-sync interval: {{ config_info.sync_interval_minutes }} min</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Vault Auth Gate</div>
+    <div class="kpi-value" style="font-size:1.35rem;color:var(--emerald);">{{ config_info.auth_user }}</div>
+    <div class="kpi-foot">Salted scrypt + HMAC · Port {{ config_info.port }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><span class="section-tag"><span class="sec-num">01</span><span>RECENT TELEMETRY RUNS</span></span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Started</th><th>Finished</th><th>Status</th><th>Models</th><th>Benchmarks</th><th>Results</th><th>News</th></tr></thead>
+      <tbody>
+        {% for r in sync_runs %}
+        <tr>
+          <td class="mono">#{{ r.id }}</td>
+          <td class="mono">{{ r.started_at }}</td>
+          <td class="mono">{{ r.finished_at or "—" }}</td>
+          <td><span class="badge {% if r.status == 'ok' %}badge-green{% endif %}">{{ r.status }}</span></td>
+          <td class="mono">{{ r.models_ingested }}</td>
+          <td class="mono">{{ r.benchmarks_ingested }}</td>
+          <td class="mono">{{ r.results_ingested }}</td>
+          <td class="mono">{{ r.news_ingested }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:20px;">No sync runs logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function triggerJob(url, btn) {
+  const box = document.getElementById("job-status");
+  btn.disabled = true;
+  box.style.display = "block";
+  box.textContent = "Running " + url + "...";
+  fetch(url, { method: "POST" }).then(r => r.json()).then(d => {
+    box.textContent = "Completed: " + JSON.stringify(d.summary || d);
+    setTimeout(() => window.location.reload(), 1200);
+  }).catch(err => {
+    box.textContent = "Error: " + err;
+    btn.disabled = false;
+  });
+}
+</script>
+{% endblock %}
